@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_margin="8dp"
+    app:cardCornerRadius="12dp"
+    app:cardElevation="4dp"
+
+    app:cardUseCompatPadding="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="255dp"
+        android:background="#FFFFFF"
+        android:orientation="vertical"
+        android:padding="12dp">
+
+        <!-- Book Icon / Cover Placeholder -->
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="157dp"
+            android:layout_marginBottom="10dp"
+            android:background="#F0F4F8">
+
+            <ImageView
+                android:id="@+id/ivBookCover"
+                android:layout_width="match_parent"
+                android:layout_height="168dp"
+                android:contentDescription="Book Cover"
+                android:scaleType="centerCrop"
+                android:src="@drawable/the_great_gatsby_cover" />
+        </FrameLayout>
+
+        <!-- Book Title -->
+
+        <!-- Book Author -->
+
+        <!-- Book Date -->
+        <TextView
+            android:id="@+id/tvBookTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="4dp"
+            android:ellipsize="end"
+            android:maxLines="2"
+            android:text="Book Title"
+            android:textColor="#222222"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            tools:text="The Great Gatsby" />
+
+        <TextView
+            android:id="@+id/tvBookDate"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="Published: 2023-01-01"
+            android:textColor="#888888"
+            android:textSize="11sp"
+            tools:text="Published: 1925-04-10" />
+
+        <TextView
+            android:id="@+id/tvBookAuthor"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="6dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="By Author Name"
+            android:textColor="#555555"
+            android:textSize="13sp"
+            tools:text="By F. Scott Fitzgerald" />
+
+    </LinearLayout>
+
+</com.google.android.material.card.MaterialCardView>

@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:padding="24dp"
+    android:background="#F9F9F9">
+
+    <!-- App Title -->
+    <TextView
+        android:id="@+id/tvTitle"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Create Account"
+        android:textSize="28sp"
+        android:textStyle="bold"
+        android:textColor="#333333"
+        android:layout_centerHorizontal="true"
+        android:layout_marginTop="48dp"
+        android:layout_marginBottom="8dp" />
+
+    <!-- Full Name Input Field -->
+    <EditText
+        android:id="@+id/etFullName"
+        android:layout_width="match_parent"
+        android:layout_height="50dp"
+        android:layout_below="@id/tvTitle"
+        android:hint="Full Name"
+        android:textColorHint="#999999"
+        android:textColor="#000000"
+        android:inputType="textPersonName"
+        android:paddingHorizontal="16dp"
+        android:background="@android:drawable/editbox_background_normal"
+        android:layout_marginBottom="16dp"
+        android:textSize="14sp" />
+
+    <!-- Email Input Field -->
+    <EditText
+        android:id="@+id/etEmail"
+        android:layout_width="match_parent"
+        android:layout_height="50dp"
+        android:layout_below="@id/etFullName"
+        android:hint="Email Address"
+        android:textColorHint="#999999"
+        android:textColor="#000000"
+        android:inputType="textEmailAddress"
+        android:paddingHorizontal="16dp"
+        android:background="@android:drawable/editbox_background_normal"
+        android:layout_marginBottom="16dp"
+        android:textSize="14sp" />
+
+    <!-- Password Input Field -->
+    <EditText
+        android:id="@+id/etPassword"
+        android:layout_width="match_parent"
+        android:layout_height="50dp"
+        android:layout_below="@id/etEmail"
+        android:hint="Password"
+        android:textColorHint="#999999"
+        android:textColor="#000000"
+        android:inputType="textPassword"
+        android:paddingHorizontal="16dp"
+        android:background="@android:drawable/editbox_background_normal"
+        android:layout_marginBottom="16dp"
+        android:textSize="14sp" />
+
+    <!-- Confirm Password Input Field -->
+    <EditText
+        android:id="@+id/etConfirmPassword"
+        android:layout_width="match_parent"
+        android:layout_height="50dp"
+        android:layout_below="@id/etPassword"
+        android:hint="Confirm Password"
+        android:textColorHint="#999999"
+        android:textColor="#000000"
+        android:inputType="textPassword"
+        android:paddingHorizontal="16dp"
+        android:background="@android:drawable/editbox_background_normal"
+        android:layout_marginBottom="24dp"
+        android:textSize="14sp" />
+
+    <!-- Register Button -->
+    <Button
+        android:id="@+id/btnRegister"
+        android:layout_width="match_parent"
+        android:layout_height="50dp"
+        android:layout_below="@id/etConfirmPassword"
+        android:text="Sign Up"
+        android:textSize="16sp"
+        android:textColor="#FFFFFF"
+        android:backgroundTint="#d90429"
+        android:layout_marginBottom="16dp" />
+
+    <!-- Footer: Log In Option -->
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_below="@id/btnRegister"
+        android:layout_centerHorizontal="true"
+        android:orientation="horizontal"
+        android:gravity="center">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Already have an account? "
+            android:textColor="#666666"
+            android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/tvLogin"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Log In"
+            android:textColor="#d90429"
+            android:textStyle="bold"
+            android:textSize="14sp" />
+    </LinearLayout>
+
+</RelativeLayout>
