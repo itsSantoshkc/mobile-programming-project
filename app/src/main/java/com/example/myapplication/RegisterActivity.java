@@ -48,15 +48,6 @@ public class RegisterActivity extends AppCompatActivity {
             return;
         }
 
-        registerWithCandidateUrl(fullName, email, password, 0);
-    }
-
-    private void registerWithCandidateUrl(String fullName, String email, String password, int index) {
-        if (index >= ApiConfig.BASE_URLS.length) {
-            Toast.makeText(this, "Failed to connect to authentication server", Toast.LENGTH_LONG).show();
-            return;
-        }
-
         JSONObject body = new JSONObject();
         try {
             body.put("full_name", fullName);
@@ -64,7 +55,7 @@ public class RegisterActivity extends AppCompatActivity {
             body.put("password", password);
         } catch (JSONException ignored) {}
 
-        String url = ApiConfig.getRegisterUrl(index);
+        String url = ApiConfig.getRegisterUrl();
 
         NetworkManager.authenticate(this, url, body, new NetworkManager.AuthCallback() {
             @Override
@@ -79,11 +70,7 @@ public class RegisterActivity extends AppCompatActivity {
 
             @Override
             public void onError(String message) {
-                if (message != null) {
-                    Toast.makeText(RegisterActivity.this, message, Toast.LENGTH_SHORT).show();
-                } else {
-                    registerWithCandidateUrl(fullName, email, password, index + 1);
-                }
+                Toast.makeText(RegisterActivity.this, message != null ? message : "Registration failed", Toast.LENGTH_SHORT).show();
             }
         });
     }

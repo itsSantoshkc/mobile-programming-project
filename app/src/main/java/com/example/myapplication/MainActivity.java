@@ -39,22 +39,13 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
 
-        loginWithCandidateUrl(email, password, 0);
-    }
-
-    private void loginWithCandidateUrl(String email, String password, int index) {
-        if (index >= ApiConfig.BASE_URLS.length) {
-            Toast.makeText(this, "Failed to connect to authentication server", Toast.LENGTH_LONG).show();
-            return;
-        }
-
         JSONObject body = new JSONObject();
         try {
             body.put("email", email);
             body.put("password", password);
         } catch (JSONException ignored) {}
 
-        String url = ApiConfig.getLoginUrl(index);
+        String url = ApiConfig.getLoginUrl();
 
         NetworkManager.authenticate(this, url, body, new NetworkManager.AuthCallback() {
             @Override
@@ -69,11 +60,7 @@ public class MainActivity extends AppCompatActivity {
 
             @Override
             public void onError(String message) {
-                if (message != null) {
-                    Toast.makeText(MainActivity.this, message, Toast.LENGTH_SHORT).show();
-                } else {
-                    loginWithCandidateUrl(email, password, index + 1);
-                }
+                Toast.makeText(MainActivity.this, message != null ? message : "Login failed", Toast.LENGTH_SHORT).show();
             }
         });
     }

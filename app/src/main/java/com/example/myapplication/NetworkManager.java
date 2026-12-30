@@ -38,13 +38,8 @@ public class NetworkManager {
         return requestQueue;
     }
 
-    public static void fetchBooks(Context context, int candidateIndex, BookListCallback callback) {
-        if (candidateIndex >= ApiConfig.BASE_URLS.length) {
-            callback.onError("Could not connect to backend server");
-            return;
-        }
-
-        String targetUrl = ApiConfig.getBooksUrl(candidateIndex);
+    public static void fetchBooks(Context context, BookListCallback callback) {
+        String targetUrl = ApiConfig.getBooksUrl();
 
         StringRequest request = new StringRequest(
                 Request.Method.GET,
@@ -63,22 +58,17 @@ public class NetworkManager {
                         List<Book> books = Book.listFromJsonArray(array);
                         callback.onSuccess(books);
                     } catch (Exception e) {
-                        fetchBooks(context, candidateIndex + 1, callback);
+                        callback.onError("Error parsing book list");
                     }
                 },
-                error -> fetchBooks(context, candidateIndex + 1, callback)
+                error -> callback.onError("Failed to connect to server")
         );
 
         getQueue(context).add(request);
     }
 
-    public static void fetchBookDetail(Context context, String bookId, int candidateIndex, BookCallback callback) {
-        if (candidateIndex >= ApiConfig.BASE_URLS.length) {
-            callback.onError("Could not fetch book detail");
-            return;
-        }
-
-        String targetUrl = ApiConfig.getBookDetailUrl(candidateIndex, bookId);
+    public static void fetchBookDetail(Context context, String bookId, BookCallback callback) {
+        String targetUrl = ApiConfig.getBookDetailUrl(bookId);
 
         StringRequest request = new StringRequest(
                 Request.Method.GET,
@@ -100,13 +90,13 @@ public class NetworkManager {
                         if (book != null) {
                             callback.onSuccess(book);
                         } else {
-                            fetchBookDetail(context, bookId, candidateIndex + 1, callback);
+                            callback.onError("Book not found");
                         }
                     } catch (Exception e) {
-                        fetchBookDetail(context, bookId, candidateIndex + 1, callback);
+                        callback.onError("Error parsing book detail");
                     }
                 },
-                error -> fetchBookDetail(context, bookId, candidateIndex + 1, callback)
+                error -> callback.onError("Failed to fetch book detail")
         );
 
         getQueue(context).add(request);
@@ -129,15 +119,15 @@ public class NetworkManager {
                     }
                 },
                 error -> {
+                    String msg = "Authentication failed";
                     if (error.networkResponse != null && error.networkResponse.data != null) {
                         try {
                             String errBody = new String(error.networkResponse.data);
                             JSONObject errJson = new JSONObject(errBody);
-                            callback.onError(errJson.optString("message", "Authentication failed"));
-                            return;
+                            msg = errJson.optString("message", msg);
                         } catch (Exception ignored) {}
                     }
-                    callback.onError(null);
+                    callback.onError(msg);
                 }
         );
 

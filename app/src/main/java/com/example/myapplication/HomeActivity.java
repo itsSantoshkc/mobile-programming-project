@@ -53,7 +53,7 @@ public class HomeActivity extends AppCompatActivity {
     }
 
     private void loadBooksFromBackend() {
-        NetworkManager.fetchBooks(this, 0, new NetworkManager.BookListCallback() {
+        NetworkManager.fetchBooks(this, new NetworkManager.BookListCallback() {
             @Override
             public void onSuccess(List<Book> books) {
                 fullBookList.clear();

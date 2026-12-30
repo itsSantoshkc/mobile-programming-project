@@ -91,7 +91,7 @@ public class BookDetailActivity extends AppCompatActivity {
     }
 
     private void loadBookDetailFromBackend(String bookId) {
-        NetworkManager.fetchBookDetail(this, bookId, 0, new NetworkManager.BookCallback() {
+        NetworkManager.fetchBookDetail(this, bookId, new NetworkManager.BookCallback() {
             @Override
             public void onSuccess(Book book) {
                 displayBookDetails(book);
@@ -109,7 +109,7 @@ public class BookDetailActivity extends AppCompatActivity {
     }
 
     private void loadMoreBooksFromBackend() {
-        NetworkManager.fetchBooks(this, 0, new NetworkManager.BookListCallback() {
+        NetworkManager.fetchBooks(this, new NetworkManager.BookListCallback() {
             @Override
             public void onSuccess(List<Book> books) {
                 moreBooksList.clear();
