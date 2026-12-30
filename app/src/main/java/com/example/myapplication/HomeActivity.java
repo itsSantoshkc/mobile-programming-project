@@ -33,8 +33,6 @@ import java.util.List;
 
 public class HomeActivity extends AppCompatActivity {
 
-    private static final String API_URL = "http://192.168.1.64:5000/api/books";
-
     private EditText etSearchQuery;
     private View btnSearch;
     private RecyclerView rvBooks;
@@ -43,6 +41,8 @@ public class HomeActivity extends AppCompatActivity {
     private List<Book> fullBookList = new ArrayList<>();
     private List<Book> displayedList = new ArrayList<>();
     private RecyclerView.Adapter<BookViewHolder> bookAdapter;
+
+    private int urlIndex = 0;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -60,8 +60,8 @@ public class HomeActivity extends AppCompatActivity {
 
         setupAdapter();
 
-        // Fetch book data exclusively from backend API using Volley
-        fetchBooksFromApi();
+        // Fetch book data from backend API trying candidate URLs
+        fetchBooksFromApiCandidate(0);
 
         // Search Button click listener
         btnSearch.setOnClickListener(v -> performSearch());
@@ -122,12 +122,23 @@ public class HomeActivity extends AppCompatActivity {
         rvBooks.setAdapter(bookAdapter);
     }
 
-    private void fetchBooksFromApi() {
+    private void fetchBooksFromApiCandidate(int index) {
+        if (index >= ApiConfig.BASE_URLS.length) {
+            Log.e("HomeActivity", "All candidate API URLs failed.");
+            Toast.makeText(HomeActivity.this, "Could not connect to backend server at port 5000", Toast.LENGTH_LONG).show();
+            updateEmptyStateView(displayedList);
+            return;
+        }
+
+        String targetUrl = ApiConfig.BASE_URLS[index];
+        Log.d("HomeActivity", "Trying backend URL: " + targetUrl);
+
         StringRequest stringRequest = new StringRequest(
                 Request.Method.GET,
-                API_URL,
+                targetUrl,
                 response -> {
                     try {
+                        urlIndex = index; // Save working URL index
                         List<Book> fetchedBooks = new ArrayList<>();
                         JSONArray jsonArray;
                         if (response.trim().startsWith("[")) {
@@ -163,13 +174,12 @@ public class HomeActivity extends AppCompatActivity {
 
                     } catch (JSONException e) {
                         Log.e("HomeActivity", "JSON Parsing Error: " + e.getMessage());
-                        Toast.makeText(HomeActivity.this, "Error parsing server data", Toast.LENGTH_SHORT).show();
+                        fetchBooksFromApiCandidate(index + 1);
                     }
                 },
                 error -> {
-                    Log.e("HomeActivity", "Volley Error: " + error.toString());
-                    Toast.makeText(HomeActivity.this, "Failed to connect to backend server", Toast.LENGTH_SHORT).show();
-                    updateEmptyStateView(displayedList);
+                    Log.w("HomeActivity", "Failed URL: " + targetUrl + ", error: " + error.toString());
+                    fetchBooksFromApiCandidate(index + 1);
                 }
         );
 

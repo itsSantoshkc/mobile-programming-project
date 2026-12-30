@@ -32,9 +32,6 @@ import java.util.List;
 
 public class BookDetailActivity extends AppCompatActivity {
 
-    private static final String BASE_API_URL = "http://192.168.1.64:5000/api/books/";
-    private static final String BOOKS_API_URL = "http://192.168.1.64:5000/api/books";
-
     private ImageButton btnBack;
     private ImageView ivHeaderBackground;
     private ImageView ivCoverPage;
@@ -83,9 +80,9 @@ public class BookDetailActivity extends AppCompatActivity {
             currentBookId = passedId;
         }
 
-        // Fetch latest book detail directly from backend API using Volley (/api/books/:id)
+        // Fetch latest book detail from backend API trying candidate URLs (/api/books/:id)
         if (currentBookId != null && !currentBookId.isEmpty()) {
-            fetchBookDetailFromApi(currentBookId);
+            fetchBookDetailFromApiCandidate(currentBookId, 0);
         }
 
         // Handle Read More / Read Less toggling
@@ -114,7 +111,7 @@ public class BookDetailActivity extends AppCompatActivity {
 
         // Setup "More Books" 2 Columns x 3 Rows Grid using Volley
         setupMoreBooksGrid();
-        fetchMoreBooksFromApi();
+        fetchMoreBooksFromApiCandidate(0);
     }
 
     private void displayBookDetails(Book book) {
@@ -128,12 +125,14 @@ public class BookDetailActivity extends AppCompatActivity {
         ImageHelper.loadImage(this, book.getImageName(), ivHeaderBackground, R.drawable.the_great_gatsby_cover);
     }
 
-    private void fetchBookDetailFromApi(String bookId) {
-        String url = BASE_API_URL + bookId;
+    private void fetchBookDetailFromApiCandidate(String bookId, int index) {
+        if (index >= ApiConfig.BASE_URLS.length) return;
+
+        String targetUrl = ApiConfig.BASE_URLS[index] + "/" + bookId;
 
         StringRequest stringRequest = new StringRequest(
                 Request.Method.GET,
-                url,
+                targetUrl,
                 response -> {
                     try {
                         JSONObject obj;
@@ -166,9 +165,13 @@ public class BookDetailActivity extends AppCompatActivity {
                         displayBookDetails(updatedBook);
                     } catch (JSONException e) {
                         Log.e("BookDetailActivity", "JSON Parse Error: " + e.getMessage());
+                        fetchBookDetailFromApiCandidate(bookId, index + 1);
                     }
                 },
-                error -> Log.e("BookDetailActivity", "Volley Error: " + error.toString())
+                error -> {
+                    Log.w("BookDetailActivity", "Failed URL: " + targetUrl);
+                    fetchBookDetailFromApiCandidate(bookId, index + 1);
+                }
         );
 
         RequestQueue requestQueue = Volley.newRequestQueue(this);
@@ -218,10 +221,14 @@ public class BookDetailActivity extends AppCompatActivity {
         rvMoreBooks.setAdapter(moreBooksAdapter);
     }
 
-    private void fetchMoreBooksFromApi() {
+    private void fetchMoreBooksFromApiCandidate(int index) {
+        if (index >= ApiConfig.BASE_URLS.length) return;
+
+        String targetUrl = ApiConfig.BASE_URLS[index];
+
         StringRequest stringRequest = new StringRequest(
                 Request.Method.GET,
-                BOOKS_API_URL,
+                targetUrl,
                 response -> {
                     try {
                         List<Book> fetchedBooks = new ArrayList<>();
@@ -266,9 +273,10 @@ public class BookDetailActivity extends AppCompatActivity {
                         moreBooksAdapter.notifyDataSetChanged();
                     } catch (JSONException e) {
                         Log.e("BookDetailActivity", "JSON Error: " + e.getMessage());
+                        fetchMoreBooksFromApiCandidate(index + 1);
                     }
                 },
-                error -> Log.e("BookDetailActivity", "Volley Error: " + error.toString())
+                error -> fetchMoreBooksFromApiCandidate(index + 1)
         );
 
         RequestQueue requestQueue = Volley.newRequestQueue(this);
