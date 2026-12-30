@@ -27,11 +27,13 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class BookDetailActivity extends AppCompatActivity {
 
     private static final String BASE_API_URL = "http://192.168.1.64:5000/api/books/";
+    private static final String BOOKS_API_URL = "http://192.168.1.64:5000/api/books";
 
     private ImageButton btnBack;
     private ImageView ivHeaderBackground;
@@ -43,17 +45,17 @@ public class BookDetailActivity extends AppCompatActivity {
     private Button btnReadNow;
     private ImageButton btnDownload;
     private RecyclerView rvMoreBooks;
-    private DatabaseHelper databaseHelper;
 
     private boolean isExpanded = false;
     private String currentBookId;
+
+    private List<Book> moreBooksList = new ArrayList<>();
+    private RecyclerView.Adapter<BookViewHolder> moreBooksAdapter;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_book_detail);
-
-        databaseHelper = new DatabaseHelper(this);
 
         // Bind Views
         btnBack = findViewById(R.id.btnBack);
@@ -81,7 +83,7 @@ public class BookDetailActivity extends AppCompatActivity {
             currentBookId = passedId;
         }
 
-        // Fetch latest book detail from backend API using Volley (/api/books/:id)
+        // Fetch latest book detail directly from backend API using Volley (/api/books/:id)
         if (currentBookId != null && !currentBookId.isEmpty()) {
             fetchBookDetailFromApi(currentBookId);
         }
@@ -110,8 +112,9 @@ public class BookDetailActivity extends AppCompatActivity {
             Toast.makeText(BookDetailActivity.this, "Downloading " + title + "...", Toast.LENGTH_SHORT).show();
         });
 
-        // Setup "More Books" 2 Columns x 3 Rows Grid using inline adapter
+        // Setup "More Books" 2 Columns x 3 Rows Grid using Volley
         setupMoreBooksGrid();
+        fetchMoreBooksFromApi();
     }
 
     private void displayBookDetails(Book book) {
@@ -121,13 +124,8 @@ public class BookDetailActivity extends AppCompatActivity {
             tvBookDescription.setText(book.getDescription());
         }
 
-        if (book.getImageName() != null && !book.getImageName().isEmpty()) {
-            int resId = getResources().getIdentifier(book.getImageName(), "drawable", getPackageName());
-            if (resId != 0) {
-                ivCoverPage.setImageResource(resId);
-                ivHeaderBackground.setImageResource(resId);
-            }
-        }
+        ImageHelper.loadImage(this, book.getImageName(), ivCoverPage, R.drawable.the_great_gatsby_cover);
+        ImageHelper.loadImage(this, book.getImageName(), ivHeaderBackground, R.drawable.the_great_gatsby_cover);
     }
 
     private void fetchBookDetailFromApi(String bookId) {
@@ -147,20 +145,22 @@ public class BookDetailActivity extends AppCompatActivity {
                                 return;
                             }
                         } else {
-                            obj = new JSONObject(response);
-                            if (obj.has("data")) {
-                                obj = obj.getJSONObject("data");
-                            } else if (obj.has("book")) {
-                                obj = obj.getJSONObject("book");
+                            JSONObject jsonObject = new JSONObject(response);
+                            if (jsonObject.has("data")) {
+                                obj = jsonObject.getJSONObject("data");
+                            } else if (jsonObject.has("book")) {
+                                obj = jsonObject.getJSONObject("book");
+                            } else {
+                                obj = jsonObject;
                             }
                         }
 
-                        String id = obj.optString("id", obj.optString("_id", bookId));
+                        String id = obj.optString("_id", obj.optString("id", bookId));
                         String title = obj.optString("title", tvDetailTitle.getText().toString());
                         String author = obj.optString("author", tvDetailAuthor.getText().toString());
-                        String date = obj.optString("date", obj.optString("publishedDate", obj.optString("published_date", "")));
-                        String description = obj.optString("description", tvBookDescription.getText().toString());
-                        String imageName = obj.optString("imageName", obj.optString("image_name", obj.optString("cover", obj.optString("image", ""))));
+                        String date = obj.optString("published_date", obj.optString("date", obj.optString("publishedDate", "")));
+                        String description = obj.optString("desc", obj.optString("description", tvBookDescription.getText().toString()));
+                        String imageName = obj.optString("image_url", obj.optString("imageName", obj.optString("cover", obj.optString("image", ""))));
 
                         Book updatedBook = new Book(id, title, author, date, description, imageName);
                         displayBookDetails(updatedBook);
@@ -177,14 +177,8 @@ public class BookDetailActivity extends AppCompatActivity {
 
     private void setupMoreBooksGrid() {
         rvMoreBooks.setLayoutManager(new GridLayoutManager(this, 2));
-        List<Book> moreBooks = databaseHelper.getAllBooks();
-        if (moreBooks.size() > 6) {
-            moreBooks = moreBooks.subList(0, 6);
-        }
 
-        final List<Book> listToDisplay = moreBooks;
-
-        RecyclerView.Adapter<BookViewHolder> adapter = new RecyclerView.Adapter<BookViewHolder>() {
+        moreBooksAdapter = new RecyclerView.Adapter<BookViewHolder>() {
             @NonNull
             @Override
             public BookViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
@@ -194,20 +188,18 @@ public class BookDetailActivity extends AppCompatActivity {
 
             @Override
             public void onBindViewHolder(@NonNull BookViewHolder holder, int position) {
-                Book book = listToDisplay.get(position);
+                Book book = moreBooksList.get(position);
                 holder.tvTitle.setText(book.getTitle());
                 holder.tvAuthor.setText("By " + book.getAuthor());
-                holder.tvDate.setText("Published: " + book.getDate());
+
+                String rawDate = book.getDate();
+                if (rawDate != null && rawDate.contains("T")) {
+                    rawDate = rawDate.split("T")[0];
+                }
+                holder.tvDate.setText("Published: " + (rawDate != null ? rawDate : "N/A"));
 
                 Context context = holder.itemView.getContext();
-                if (book.getImageName() != null && !book.getImageName().isEmpty()) {
-                    int resId = context.getResources().getIdentifier(book.getImageName(), "drawable", context.getPackageName());
-                    if (resId != 0) {
-                        holder.ivCover.setImageResource(resId);
-                    } else {
-                        holder.ivCover.setImageResource(R.drawable.the_great_gatsby_cover);
-                    }
-                }
+                ImageHelper.loadImage(context, book.getImageName(), holder.ivCover, R.drawable.the_great_gatsby_cover);
 
                 holder.itemView.setOnClickListener(v -> {
                     Intent intent = new Intent(BookDetailActivity.this, BookDetailActivity.class);
@@ -219,11 +211,68 @@ public class BookDetailActivity extends AppCompatActivity {
 
             @Override
             public int getItemCount() {
-                return listToDisplay != null ? listToDisplay.size() : 0;
+                return moreBooksList != null ? moreBooksList.size() : 0;
             }
         };
 
-        rvMoreBooks.setAdapter(adapter);
+        rvMoreBooks.setAdapter(moreBooksAdapter);
+    }
+
+    private void fetchMoreBooksFromApi() {
+        StringRequest stringRequest = new StringRequest(
+                Request.Method.GET,
+                BOOKS_API_URL,
+                response -> {
+                    try {
+                        List<Book> fetchedBooks = new ArrayList<>();
+                        JSONArray jsonArray;
+                        if (response.trim().startsWith("[")) {
+                            jsonArray = new JSONArray(response);
+                        } else {
+                            JSONObject jsonObject = new JSONObject(response);
+                            if (jsonObject.has("data")) {
+                                jsonArray = jsonObject.getJSONArray("data");
+                            } else if (jsonObject.has("books")) {
+                                jsonArray = jsonObject.getJSONArray("books");
+                            } else {
+                                jsonArray = new JSONArray();
+                            }
+                        }
+
+                        for (int i = 0; i < jsonArray.length(); i++) {
+                            JSONObject obj = jsonArray.getJSONObject(i);
+                            String id = obj.optString("_id", obj.optString("id", String.valueOf(i + 1)));
+
+                            // Skip current book
+                            if (currentBookId != null && currentBookId.equals(id)) {
+                                continue;
+                            }
+
+                            String title = obj.optString("title", "Untitled");
+                            String author = obj.optString("author", "Unknown Author");
+                            String date = obj.optString("published_date", obj.optString("date", obj.optString("publishedDate", "N/A")));
+                            String description = obj.optString("desc", obj.optString("description", ""));
+                            String imageName = obj.optString("image_url", obj.optString("imageName", obj.optString("cover", obj.optString("image", ""))));
+
+                            fetchedBooks.add(new Book(id, title, author, date, description, imageName));
+                        }
+
+                        if (fetchedBooks.size() > 6) {
+                            moreBooksList = fetchedBooks.subList(0, 6);
+                        } else {
+                            moreBooksList = fetchedBooks;
+                        }
+
+                        moreBooksAdapter.notifyDataSetChanged();
+                    } catch (JSONException e) {
+                        Log.e("BookDetailActivity", "JSON Error: " + e.getMessage());
+                    }
+                },
+                error -> Log.e("BookDetailActivity", "Volley Error: " + error.toString())
+        );
+
+        RequestQueue requestQueue = Volley.newRequestQueue(this);
+        requestQueue.add(stringRequest);
     }
 
     static class BookViewHolder extends RecyclerView.ViewHolder {

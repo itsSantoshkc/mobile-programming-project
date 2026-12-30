@@ -12,6 +12,7 @@ import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
@@ -38,9 +39,9 @@ public class HomeActivity extends AppCompatActivity {
     private View btnSearch;
     private RecyclerView rvBooks;
     private TextView tvEmptyState;
-    private DatabaseHelper databaseHelper;
-    private List<Book> fullBookList;
 
+    private List<Book> fullBookList = new ArrayList<>();
+    private List<Book> displayedList = new ArrayList<>();
     private RecyclerView.Adapter<BookViewHolder> bookAdapter;
 
     @Override
@@ -48,24 +49,18 @@ public class HomeActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_home);
 
-        databaseHelper = new DatabaseHelper(this);
-        databaseHelper.ensureBooksPopulated();
-
         // Bind Views
         etSearchQuery = findViewById(R.id.etSearchQuery);
         btnSearch = findViewById(R.id.btnSearch);
         rvBooks = findViewById(R.id.rvBooks);
         tvEmptyState = findViewById(R.id.tvEmptyState);
 
-        // Fetch Books initially from SQLite Database
-        fullBookList = databaseHelper.getAllBooks();
-
         // Setup 2-column Grid RecyclerView
         rvBooks.setLayoutManager(new GridLayoutManager(this, 2));
 
-        setupInlineAdapter();
+        setupAdapter();
 
-        // Fetch fresh book data from backend API using Volley
+        // Fetch book data exclusively from backend API using Volley
         fetchBooksFromApi();
 
         // Search Button click listener
@@ -86,7 +81,7 @@ public class HomeActivity extends AppCompatActivity {
         });
     }
 
-    private void setupInlineAdapter() {
+    private void setupAdapter() {
         bookAdapter = new RecyclerView.Adapter<BookViewHolder>() {
             @NonNull
             @Override
@@ -97,20 +92,18 @@ public class HomeActivity extends AppCompatActivity {
 
             @Override
             public void onBindViewHolder(@NonNull BookViewHolder holder, int position) {
-                Book book = fullBookList.get(position);
+                Book book = displayedList.get(position);
                 holder.tvTitle.setText(book.getTitle());
                 holder.tvAuthor.setText("By " + book.getAuthor());
-                holder.tvDate.setText("Published: " + book.getDate());
+
+                String rawDate = book.getDate();
+                if (rawDate != null && rawDate.contains("T")) {
+                    rawDate = rawDate.split("T")[0];
+                }
+                holder.tvDate.setText("Published: " + (rawDate != null ? rawDate : "N/A"));
 
                 Context context = holder.itemView.getContext();
-                if (book.getImageName() != null && !book.getImageName().isEmpty()) {
-                    int resId = context.getResources().getIdentifier(book.getImageName(), "drawable", context.getPackageName());
-                    if (resId != 0) {
-                        holder.ivCover.setImageResource(resId);
-                    } else {
-                        holder.ivCover.setImageResource(R.drawable.the_great_gatsby_cover);
-                    }
-                }
+                ImageHelper.loadImage(context, book.getImageName(), holder.ivCover, R.drawable.the_great_gatsby_cover);
 
                 holder.itemView.setOnClickListener(v -> {
                     Intent intent = new Intent(HomeActivity.this, BookDetailActivity.class);
@@ -122,7 +115,7 @@ public class HomeActivity extends AppCompatActivity {
 
             @Override
             public int getItemCount() {
-                return fullBookList != null ? fullBookList.size() : 0;
+                return displayedList != null ? displayedList.size() : 0;
             }
         };
 
@@ -153,28 +146,31 @@ public class HomeActivity extends AppCompatActivity {
                         for (int i = 0; i < jsonArray.length(); i++) {
                             JSONObject obj = jsonArray.getJSONObject(i);
 
-                            // Book ID as String
-                            String id = obj.optString("id", obj.optString("_id", String.valueOf(i + 1)));
+                            String id = obj.optString("_id", obj.optString("id", String.valueOf(i + 1)));
                             String title = obj.optString("title", "Untitled");
                             String author = obj.optString("author", "Unknown Author");
-                            String date = obj.optString("date", obj.optString("publishedDate", obj.optString("published_date", "N/A")));
-                            String description = obj.optString("description", "");
-                            String imageName = obj.optString("imageName", obj.optString("image_name", obj.optString("cover", obj.optString("image", ""))));
+                            String date = obj.optString("published_date", obj.optString("date", obj.optString("publishedDate", "N/A")));
+                            String description = obj.optString("desc", obj.optString("description", ""));
+                            String imageName = obj.optString("image_url", obj.optString("imageName", obj.optString("cover", obj.optString("image", ""))));
 
                             fetchedBooks.add(new Book(id, title, author, date, description, imageName));
                         }
 
-                        if (!fetchedBooks.isEmpty()) {
-                            fullBookList = fetchedBooks;
-                            databaseHelper.saveBooks(fetchedBooks);
-                            bookAdapter.notifyDataSetChanged();
-                            updateEmptyStateView(fullBookList);
-                        }
+                        fullBookList = fetchedBooks;
+                        displayedList = new ArrayList<>(fullBookList);
+                        bookAdapter.notifyDataSetChanged();
+                        updateEmptyStateView(displayedList);
+
                     } catch (JSONException e) {
                         Log.e("HomeActivity", "JSON Parsing Error: " + e.getMessage());
+                        Toast.makeText(HomeActivity.this, "Error parsing server data", Toast.LENGTH_SHORT).show();
                     }
                 },
-                error -> Log.e("HomeActivity", "Volley Error: " + error.toString())
+                error -> {
+                    Log.e("HomeActivity", "Volley Error: " + error.toString());
+                    Toast.makeText(HomeActivity.this, "Failed to connect to backend server", Toast.LENGTH_SHORT).show();
+                    updateEmptyStateView(displayedList);
+                }
         );
 
         RequestQueue requestQueue = Volley.newRequestQueue(this);
@@ -182,15 +178,22 @@ public class HomeActivity extends AppCompatActivity {
     }
 
     private void performSearch() {
-        String query = etSearchQuery.getText().toString().trim();
+        String query = etSearchQuery.getText().toString().trim().toLowerCase();
+        displayedList.clear();
+
         if (query.isEmpty()) {
-            fullBookList = databaseHelper.getAllBooks();
+            displayedList.addAll(fullBookList);
         } else {
-            fullBookList = databaseHelper.searchBooks(query);
+            for (Book book : fullBookList) {
+                if ((book.getTitle() != null && book.getTitle().toLowerCase().contains(query)) ||
+                        (book.getAuthor() != null && book.getAuthor().toLowerCase().contains(query))) {
+                    displayedList.add(book);
+                }
+            }
         }
 
         bookAdapter.notifyDataSetChanged();
-        updateEmptyStateView(fullBookList);
+        updateEmptyStateView(displayedList);
     }
 
     private void updateEmptyStateView(List<Book> list) {
