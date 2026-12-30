@@ -42,8 +42,6 @@ public class HomeActivity extends AppCompatActivity {
     private List<Book> displayedList = new ArrayList<>();
     private RecyclerView.Adapter<BookViewHolder> bookAdapter;
 
-    private int urlIndex = 0;
-
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -130,7 +128,7 @@ public class HomeActivity extends AppCompatActivity {
             return;
         }
 
-        String targetUrl = ApiConfig.BASE_URLS[index];
+        String targetUrl = ApiConfig.getBooksUrl(index);
         Log.d("HomeActivity", "Trying backend URL: " + targetUrl);
 
         StringRequest stringRequest = new StringRequest(
@@ -138,7 +136,6 @@ public class HomeActivity extends AppCompatActivity {
                 targetUrl,
                 response -> {
                     try {
-                        urlIndex = index; // Save working URL index
                         List<Book> fetchedBooks = new ArrayList<>();
                         JSONArray jsonArray;
                         if (response.trim().startsWith("[")) {

@@ -128,7 +128,7 @@ public class BookDetailActivity extends AppCompatActivity {
     private void fetchBookDetailFromApiCandidate(String bookId, int index) {
         if (index >= ApiConfig.BASE_URLS.length) return;
 
-        String targetUrl = ApiConfig.BASE_URLS[index] + "/" + bookId;
+        String targetUrl = ApiConfig.getBookDetailUrl(index, bookId);
 
         StringRequest stringRequest = new StringRequest(
                 Request.Method.GET,
@@ -224,7 +224,7 @@ public class BookDetailActivity extends AppCompatActivity {
     private void fetchMoreBooksFromApiCandidate(int index) {
         if (index >= ApiConfig.BASE_URLS.length) return;
 
-        String targetUrl = ApiConfig.BASE_URLS[index];
+        String targetUrl = ApiConfig.getBooksUrl(index);
 
         StringRequest stringRequest = new StringRequest(
                 Request.Method.GET,
